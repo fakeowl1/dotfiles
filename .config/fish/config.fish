@@ -51,17 +51,10 @@ if status is-interactive
     command rm -f -- "$tmp"
   end
 
-  alias ls="lsd"
 
   alias v="vim"
   alias nv="nvim"
 
-  alias gc="git clone"
-  alias gst="git status"
-  alias bat="bat -p"
-
-  alias la="lsd -la"
-  
   alias dotfiles="git --git-dir=$HOME/.cfg/ --work-tree=$HOME"
 
   alias on="cd ~/Notes"

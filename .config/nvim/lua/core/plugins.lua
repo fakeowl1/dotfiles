@@ -13,7 +13,12 @@ vim.opt.rtp:prepend(lazypath)
 
 
 require("lazy").setup({
-  { "ellisonleao/gruvbox.nvim", lazy = true },
+  { "ellisonleao/gruvbox.nvim",
+    config = function()
+      vim.cmd('colorscheme gruvbox')
+    end,
+    priority = 1000,
+  },
   -- {"rebelot/kanagawa.nvim"},
   -- {"neanias/everforest-nvim"},
   -- {"projekt0n/github-nvim-theme"},
@@ -23,7 +28,7 @@ require("lazy").setup({
     --   vim.cmd("colorscheme catppuccin-frappe")
     -- end,
     -- priority = 1000,
-    lazy = true
+    lazy = true,
   },
 
   { 
