@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # github https://github.com/Shringe/dunst-media-control
+# PipeWire / WirePlumber (wpctl) version
 
 # See README.md for usage instructions
 volume_step=1
@@ -13,22 +14,40 @@ download_album_art=true
 show_album_art=true
 show_music_in_volume_indicator=true
 
-# Uses regex to get volume from pactl
-function get_volume {
-    pactl get-sink-volume @DEFAULT_SINK@ | grep -Po '[0-9]{1,3}(?=%)' | head -1
+# wpctl set-volume takes a limit as a fraction (1.0 = 100%), derived from the
+# percentage settings above
+max_volume_limit=$(awk "BEGIN { printf \"%.2f\", $max_volume / 100 }")
+mic_max_volume_limit=$(awk "BEGIN { printf \"%.2f\", $mic_max_volume / 100 }")
+
+# Each `wpctl get-volume` call opens its own client connection and syncs with
+# the PipeWire graph, which is far more expensive than a single pactl query.
+# So instead of calling it separately for volume and for mute status, we call
+# it ONCE per notification and cache the raw output in $sink_status /
+# $source_status, then parse both pieces out of that single result.
+
+function fetch_sink_status {
+    sink_status=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
 }
 
-# Uses regex to get mute status from pactl
-function get_mute {
-    pactl get-sink-mute @DEFAULT_SINK@ | grep -Po '(?<=Mute: )(yes|no)'
+function fetch_source_status {
+    source_status=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@)
 }
 
-# Uses regex to get mic volume from pactl
-function get_mic_volume {
-    pactl get-source-volume @DEFAULT_SOURCE@ | grep -Po '[0-9]{1,3}(?=%)' | head -1
+# Parses volume out of an already-fetched "Volume: 0.50 [MUTED]" style string
+function parse_volume {
+    echo "$1" | grep -Po '(?<=Volume: )[0-9.]+' | awk '{printf "%d", ($1*100)+0.5}'
 }
 
-# Uses regex to get brightness from xbacklight
+# Parses mute status out of an already-fetched status string
+function parse_mute {
+    if echo "$1" | grep -q '\[MUTED\]'; then
+        echo "yes"
+    else
+        echo "no"
+    fi
+}
+
+# Uses regex to get brightness from brightnessctl
 function get_brightness {
     declare -i absb
     declare -i relb
@@ -39,49 +58,59 @@ function get_brightness {
 }
 
 # Returns a mute icon, a volume-low icon, or a volume-high icon, depending on the volume
+# Expects $sink_status to already be populated by fetch_sink_status
 function get_volume_icon {
-    volume=$(get_volume)
-    mute=$(get_mute)
-    if [ "$volume" -eq 0 ] || [ "$mute" == "yes" ] ; then
-        volume_icon=" "
+    volume=$(parse_volume "$sink_status")
+    mute=$(parse_mute "$sink_status")
+    if [ "$volume" -eq 0 ] || [ "$mute" == "yes" ]; then
+        volume_icon=" "
     elif [ "$volume" -lt 50 ]; then
-        volume_icon=" "
+        volume_icon=" "
     else
-        volume_icon=" "
-    fi 
+        volume_icon=" "
+    fi
 }
 
 # Returns mute or unmute mic icon depending on mute status
+# Expects $source_status to already be populated by fetch_source_status
 function get_mic_icon {
-    amixer get Capture | grep -q '\[off\]' && mic_icon=" " || mic_icon=" "
+    if [ "$(parse_mute "$source_status")" == "yes" ]; then
+        mic_icon=" "
+    else
+        mic_icon=" "
+    fi
 }
 
 # Always returns the same icon - I couldn't get the brightness-low icon to work with fontawesome
 function get_brightness_icon {
-    brightness_icon=" "
+    brightness_icon=" "
 }
 
 function get_album_art {
-    url=$(playerctl -f "{{mpris:artUrl}}" metadata)
+    # Expects the art URL to be passed in as $1, so callers that already ran
+    # playerctl for other metadata fields don't have to run it again
+    url="$1"
     if [[ $url == "file://"* ]]; then
         album_art="${url/file:\/\//}"
     elif [[ $url == "http://"* ]] && [[ $download_album_art == "true" ]]; then
         # Identify filename from URL
         filename="$(echo $url | sed "s/.*\///")"
 
-        # Download file to /tmp if it doesn't exist
+        # Download file to /tmp if it doesn't exist. A short timeout keeps a
+        # slow/unreachable host from stalling every single notification.
         if [ ! -f "/tmp/$filename" ]; then
-            wget -O "/tmp/$filename" "$url"
+            wget -q --timeout=2 --tries=1 -O "/tmp/$filename" "$url"
         fi
 
         album_art="/tmp/$filename"
     elif [[ $url == "https://"* ]] && [[ $download_album_art == "true" ]]; then
         # Identify filename from URL
         filename="$(echo $url | sed "s/.*\///")"
-        
-        # Download file to /tmp if it doesn't exist
+
+        # Download file to /tmp if it doesn't exist. A short timeout keeps a
+        # slow/unreachable host from stalling every single notification.
         if [ ! -f "/tmp/$filename" ]; then
-            wget -O "/tmp/$filename" "$url"
+            wget -q --timeout=2 --tries=1 -O "/tmp/$filename" "$url"
         fi
 
         album_art="/tmp/$filename"
@@ -92,14 +121,16 @@ function get_album_art {
 
 # Displays a volume notification
 function show_volume_notif {
-    volume=$(get_mute)
+    fetch_sink_status
+    volume=$(parse_volume "$sink_status")
     get_volume_icon
 
     if [[ $show_music_in_volume_indicator == "true" ]]; then
-        current_song=$(playerctl -f "{{title}} - {{artist}}" metadata)
+        # One playerctl call for both the song text and the art URL, instead of two
+        IFS='|' read -r current_song art_url <<< "$(playerctl -f "{{title}} - {{artist}}|{{mpris:artUrl}}" metadata)"
 
         if [[ $show_album_art == "true" ]]; then
-            get_album_art
+            get_album_art "$art_url"
         fi
         notify-send -t $notification_timeout -h string:x-dunst-stack-tag:volume_notif -h int:value:$volume -i "$album_art" "$volume_icon $volume%" "$current_song"
     else
@@ -109,20 +140,20 @@ function show_volume_notif {
 
 # Displays a music notification
 function show_music_notif {
-    song_title=$(playerctl -f "{{title}}" metadata)
-    song_artist=$(playerctl -f "{{artist}}" metadata)
-    song_album=$(playerctl -f "{{album}}" metadata)
+    # One playerctl call for all four fields, instead of four separate calls
+    IFS='|' read -r song_title song_artist song_album art_url <<< "$(playerctl -f "{{title}}|{{artist}}|{{album}}|{{mpris:artUrl}}" metadata)"
 
     if [[ $show_album_art == "true" ]]; then
-        get_album_art
+        get_album_art "$art_url"
     fi
     notify-send -t $notification_timeout -h string:x-dunst-stack-tag:music_notif -i "$album_art" "$song_title" "$song_artist - $song_album"
 }
 
 # Displays mic notification
 function show_mic_notif {
-    volume=$(get_mic_volume)
-    get_mic_icon 
+    fetch_source_status
+    volume=$(parse_volume "$source_status")
+    get_mic_icon
     notify-send -t $notification_timeout -h string:x-dunst-stack-tag:mic_volume_notif -h int:value:$volume "$mic_icon $volume%"
 }
 
@@ -137,26 +168,21 @@ function show_brightness_notif {
 case $1 in
     # Volume =============================================================
     volume_up)
-    # Unmutes and increases volume, then displays the notification
-    pactl set-sink-mute @DEFAULT_SINK@ 0
-    volume=$(get_volume)
-    if [ $(( "$volume" + "$volume_step" )) -gt $max_volume ]; then
-        pactl set-sink-volume @DEFAULT_SINK@ $max_volume%
-    else
-        pactl set-sink-volume @DEFAULT_SINK@ +$volume_step%
-    fi
+    # Unmutes and increases volume (capped at max_volume), then displays the notification
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ "${volume_step}%+" -l "$max_volume_limit"
     show_volume_notif
     ;;
 
     volume_down)
     # Lowers volume and displays the notification
-    pactl set-sink-volume @DEFAULT_SINK@ -$volume_step%
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ "${volume_step}%-"
     show_volume_notif
     ;;
 
     volume_mute)
     # Toggles mute and displays the notification
-    pactl set-sink-mute @DEFAULT_SINK@ toggle
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
     show_volume_notif
     ;;
 
@@ -194,26 +220,21 @@ case $1 in
 
     # Microphone =========================================================
     mic_up)
-    # Unmutes and increases volume, then displays the notification
-    pactl set-source-mute @DEFAULT_SOURCE@ 0
-    
-    mic_volume=$(get_mic_volume)
-    if [ $(( "$mic_volume" + "$mic_volume_step" )) -gt $mic_max_volume ]; then
-        pactl set-source-volume @DEFAULT_SOURCE@ $mic_max_volume%
-    else
-        pactl set-source-volume @DEFAULT_SOURCE@ +$mic_volume_step%
-    fi
+    # Unmutes and increases volume (capped at mic_max_volume), then displays the notification
+    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
+    wpctl set-volume @DEFAULT_AUDIO_SOURCE@ "${mic_volume_step}%+" -l "$mic_max_volume_limit"
     show_mic_notif
     ;;
 
     mic_down)
     # Lowers volume and displays the notification
-    pactl set-source-volume @DEFAULT_SOURCE@ -$mic_volume_step%
+    wpctl set-volume @DEFAULT_AUDIO_SOURCE@ "${mic_volume_step}%-"
     show_mic_notif
-    ;; 
+    ;;
 
     mic_mute)
-    amixer set Capture toggle
+    # Toggles mic mute and displays the notification
+    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
     show_mic_notif
     ;;
 esac
