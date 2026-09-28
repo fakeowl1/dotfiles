@@ -75,9 +75,9 @@ function get_volume_icon {
 # Expects $source_status to already be populated by fetch_source_status
 function get_mic_icon {
     if [ "$(parse_mute "$source_status")" == "yes" ]; then
-        mic_icon=" "
+        mic_icon=" "
     else
-        mic_icon=" "
+        mic_icon=""
     fi
 }
 

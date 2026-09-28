@@ -5,6 +5,7 @@ https://miliukhin.xyz/index.xml blogs "~Oleksandr Miliukhin"
 https://landchad.net/index.xml blogs
 https://bebyx.co.ua/rss.xml blogs
 https://pagedout.institute/rss.xml blogs
+https://kamiokan.de/entropysrotoscope/rss.xml blogs
 
 "query:memes:unread = \"yes\""
 https://xkcd.com/rss.xml memes
@@ -33,4 +34,3 @@ https://rsshub.fakeowl1.com/telegram/channel/kievreal1 alert "~Київ пові
 https://www.youtube.com/feeds/videos.xml?channel_id=UCwHwDuNd9lCdA7chyyquDXw videos
 https://videos.lukesmith.xyz/feeds/videos.xml?videoChannelId=2 videos
 https://videos.miliukhin.xyz/feeds/videos.xml?videoChannelId=2 videos
-https://invd.cakestwix.com/feed/channel/UCg0bIYJXvberMBRdO1k1Dxg "~Izzy Laif" videos

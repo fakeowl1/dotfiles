@@ -107,10 +107,10 @@ logwindow.geometry.h 200
 logwindow.geometry.w 400
 logwindow.geometry.x 34
 logwindow.geometry.y 34
-mainwin.geometry.h 1056
-mainwin.geometry.w 940
-mainwin.geometry.x 964
-mainwin.geometry.y 8
+mainwin.geometry.h 1047
+mainwin.geometry.w 1920
+mainwin.geometry.x 0
+mainwin.geometry.y 33
 medialib.deadbeef.enabled 1
 medialib.deadbeef.paths ["/home/q/Music"]
 medialib.preset Albums
@@ -146,8 +146,8 @@ prefwin.geometry.x 0
 prefwin.geometry.y 0
 resume.paused 1
 resume.playlist 0
-resume.position 0.0000000
-resume.track 2031
+resume.position 2.5541942
+resume.track 1109
 searchwin.geometry.h 150
 searchwin.geometry.w 450
 searchwin.geometry.x 0

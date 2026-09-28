@@ -1,21 +1,18 @@
 #!/bin/sh
 # Running events
 # ----------------------------------------------------------------------------
-pipewire &
-sleep 1
-wireplumber &
+. "${HOME}/.cache/wal/colors.sh"
 xsetroot -cursor_name left_ptr
-"$HOME/.config/bspwm/wallpaper.sh" &
 light -S 75
-#betterlockscreen -u $(cat ~/.config/wallpaper/current)
+pipewire &
+"$HOME/.config/bspwm/wallpaper.sh" &
 /usr/libexec/polkit-gnome-authentication-agent-1 &
 dunst -config ~/.config/dunst/dunstrc &
+polybar &
 # ----------------------------------------------------------------------------
 
 pgrep -x sxhkd > /dev/null || sxhkd &
 bspc monitor -d 1 2 3 4 5 6 7 8
-
-. "${HOME}/.cache/wal/colors.sh"
 
 # Smart Gaps
 bspc config single_monocle true
