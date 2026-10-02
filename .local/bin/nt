@@ -22,7 +22,7 @@ if ! grep -q "^$todayHeader" "$noteFilename"; then
   echo "" >> "$noteFilename"
   echo "$todayHeader" >> "$noteFilename"
   echo "" >> "$noteFilename"
-  echo "- [ ] <++>" >> "$noteFilename"
+  echo "- [ ] " >> "$noteFilename"
 fi
 
 nvim -c "norm G" -c "startinsert!" "$noteFilename"

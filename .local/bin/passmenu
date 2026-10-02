@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+shopt -s nullglob globstar
+
+typeit=0
+if [[ $1 == "--type" ]]; then
+	typeit=1
+	shift
+fi
+
+if [[ -n $WAYLAND_DISPLAY ]]; then
+	dmenu=dmenu-wl
+	xdotool="ydotool type --file -"
+elif [[ -n $DISPLAY ]]; then
+	dmenu=dmenu
+	xdotool="xdotool type --clearmodifiers --file -"
+else
+	echo "Error: No Wayland or X11 display detected" >&2
+	exit 1
+fi
+
+prefix=${PASSWORD_STORE_DIR-~/.password-store}
+password_files=( "$prefix"/**/*.gpg )
+password_files=( "${password_files[@]#"$prefix"/}" )
+password_files=( "${password_files[@]%.gpg}" )
+
+password=$(printf '%s\n' "${password_files[@]}" | "$dmenu" "$@")
+
+[[ -n $password ]] || exit
+
+if [[ $typeit -eq 0 ]]; then
+  data=$(pass show "$password")
+  columns=$(printf '%s\n' "$data" |
+    sed -n '/^url:/! s/^\([[:alnum:]_]\+\):.*/\1/p')
+  
+  if [ -n "$columns" ]; then
+    columns=$(printf 'password\n%s' "$columns")
+    selected=$(printf '%s\n' "$columns" | dmenu -p "Select field:")
+
+    [[ -n $selected ]] || exit 0
+
+    if [ $selected == "password" ]; then
+      pass show -c "$password" >/dev/null | xclip -selection clipboard
+    else
+      printf '%s\n' "$data" | awk -F': *' -v field="$selected" '$1 == field {print $2}' | xclip -selection clipboard 
+    fi
+  else 
+    pass show -c "$password" >/dev/null | xclip -selection clipboard
+  fi
+else
+	pass show "$password" | { IFS= read -r pass; printf %s "$pass"; } | $xdotool
+fi

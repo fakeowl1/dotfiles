@@ -37,7 +37,7 @@ super + g
 # Start programs
 # --------------------------------------------------------
 super + Return
-    kitty
+    alacritty
 
 super + d 
     dmenu_run -i

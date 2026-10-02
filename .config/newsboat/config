@@ -7,6 +7,8 @@ cleanup-on-quit yes
 refresh-on-startup yes
 reload-threads 100
 
+http-auth-method basic
+
 browser "/usr/bin/xdg-open %u"
 include /usr/share/doc/newsboat/contrib/colorschemes/solarized-dark
 
