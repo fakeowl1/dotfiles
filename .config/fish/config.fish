@@ -11,7 +11,7 @@ if status is-interactive
 
   function def
     begin
-        sdcv -n -u "Oxford Advanced Learner's Dictionary 8th Ed." \
+        sdcv -n -u "Longman Dictionary of Contemporary English Extras 5th Ed. (En-En)" \
             --utf8-output --color $argv 2>&1
         echo
         trans :uk --show-original=N --show-original-phonetics=Y --show-languages=N \
@@ -20,8 +20,6 @@ if status is-interactive
     fold --width=$COLUMNS | \
     less --quit-if-one-screen -RX
   end
-
-
 
   set -x UNI "$HOME/uni"
   set -x XDG_CONFIG_HOME "$HOME/.config"

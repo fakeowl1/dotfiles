@@ -71,7 +71,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     map("<leader>fb", function() require("conform").format({ bufnr = event.buf, async = true }) end, "[F]ormat current buffer")
     
     -- nmap('<leader>wa', vim.lsp.buf.add_workspace_folder, '[W]orkspace [A]dd Folder')
-    -- nmap('<leader>wr', vim.lsp.buf.remove_workspace_folder, '[W]orkspace [R]emove Folder')
+    -- nmap('<leader>wr', vim.lsp.buf.remove_workspace_folder, '[W]orkspace [R]emove Folder')lsp.
     -- nmap('<leader>wl', function()
     --   print(vim.inspect(vim.lsp.buf.list_workspace_folders()))
     -- end, '[W]orkspace [L]ist Folders')
