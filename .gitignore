@@ -82,3 +82,7 @@ uni/.templates/parts/baseinfo.tex
 .config/fish/*
 !.config/fish/config.fish
 !.config/fish/fish_plugins
+!.config/fish/conf.d/yazi.fish
+!.config/fish/conf.d/wal.fish
+!.config/fish/conf.d/def.fish
+uni/.templates/settings/baseinfo.tex
