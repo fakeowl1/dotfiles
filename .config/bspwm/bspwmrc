@@ -1,8 +1,9 @@
 #!/bin/sh
 # Running events
 # ----------------------------------------------------------------------------
+picom --config ~/.config/picom/picom.conf &
 . "${HOME}/.cache/wal/colors.sh"
-~/.local/bin/notify-air-alert
+$HOME/.local/bin/notify-air-alert &
 xsetroot -cursor_name left_ptr
 light -S 75
 pipewire &

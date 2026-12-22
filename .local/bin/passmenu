@@ -44,8 +44,10 @@ if [[ $typeit -eq 0 ]]; then
     else
       printf '%s\n' "$data" | awk -F': *' -v field="$selected" '$1 == field {print $2}' | xclip -selection clipboard 
     fi
+    notify-send "Field \"$selected\" copied to clipboard"
   else 
     pass show -c "$password" >/dev/null | xclip -selection clipboard
+    notify-send "Password copied to clipboard"
   fi
 else
 	pass show "$password" | { IFS= read -r pass; printf %s "$pass"; } | $xdotool

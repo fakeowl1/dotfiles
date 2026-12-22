@@ -46,14 +46,13 @@ write_to_file () {
 
 case "$(printf "📜 rss\n🌍 url\n🌍📜 site (rss + url)\n🎵 song\n🗣️ quote" | dmenu -i -p 'Bookmark: ')" in
     '📜 rss') getbookmark "$@" && rssget "$bookmark" "$tags" ;;
-    '🌍 url') getbookmark "$@" && file="$HOME/.local/share/larbs/urls" && write_to_file ;;
-    '🗣️ quote') getbookmark "$@" && tags=";; $tags" && file="$HOME/.local/share/larbs/zingers" && write_to_file ;;
+    '🌍 url') getbookmark "$@" && file="$HOME/.local/share/urls" && write_to_file ;;
     '🎵 song') 
         if [ "$#" -gt 0 ] && [ -n "$1" ]; then
             bookmark="$1"
         else
             bookmark="$(mpc | sed "/^volume:/d;s/\\&/&amp;/g;s/\\[paused\\].*/⏸/g;/\\[playing\\].*/d;/^ERROR/Q")"
         fi
-        file="$HOME/.local/share/larbs/songlog" && write_to_file ;;
+        file="$HOME/.local/share/songlog" && write_to_file ;;
     *) exit 1 ;;
 esac

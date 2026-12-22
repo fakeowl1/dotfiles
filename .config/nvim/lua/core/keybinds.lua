@@ -38,6 +38,13 @@ vim.keymap.set("n", "gx", "<esc>:URLOpenUnderCursor<cr>", {desc = "Open URL unde
 vim.keymap.set({"n", "v"}, "<leader>d", '"_d', {desc = "Delete selection without yanking"})
 vim.keymap.set({"n", "v"}, "<leader>D", '"_dd', {desc = "Delete line without yanking"})
 
+vim.keymap.set("n", "<leader>ls", function()
+  local clients = vim.lsp.get_clients({ bufnr = 0 })
+  for _, client in ipairs(clients) do
+    client:stop()
+  end
+end, { desc = "LSP: stop lsp server" })
+
 -- Obsidian keybinds
 vim.keymap.set("n", "<leader>on", function()
     vim.cmd("ObsidianTemplate note")

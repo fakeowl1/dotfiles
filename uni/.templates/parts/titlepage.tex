@@ -27,13 +27,16 @@
         студент групи \Group \\
         \Lname{} \Fname{} \\
         \ifdefined\NList
-          номер у списку групи: \Nlist \\
+          номер у списку групи: \NList \\
         \fi
         \ifdefined\workDate 
           Дата здачі \workDate \\
         \fi
         \ifdefined\point
           Захищено з балом \point \\
+        \fi
+        \ifdefined\Variant
+          Варіант: \Variant \\
         \fi
       \end{minipage}
       &

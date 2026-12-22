@@ -10,10 +10,10 @@ local ok, err = pcall(function()
   local colorscheme = "catppuccin-mocha"
 
   vim.g.diagnostic_sings = {
-    error = " ", 
+    error = " ", 
     warn = " ", 
     info = " ", 
-    hint = " "
+    hint = " "
   }
 
   opt.termguicolors = true
@@ -38,6 +38,7 @@ vim.o.langmap = table.concat(langmap_keys, ',')
 opt.encoding = "utf-8"
 opt.swapfile = false
 opt.clipboard = "unnamedplus"
+vim.opt.modeline = false
 
 opt.number = true
 opt.relativenumber = true

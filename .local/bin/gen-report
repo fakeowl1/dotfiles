@@ -3,7 +3,7 @@
 # Display Help
 usage() {
 cat << EOF
-Usage: lab-gen [<discipline name>] [<type>] [<number of work>]
+Usage: gen-report [<discipline name>] [<type>] [<number of work>]
 the path must be .../discipline/type/smth_number or manually: lab-gen lab okr 1
 OPTIONS:
   -h show this message
